@@ -1,5 +1,5 @@
 #include "game.h"
 
-void gama(){
+void game(){
     return 0;
 }
