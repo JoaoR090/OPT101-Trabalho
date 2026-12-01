@@ -5,15 +5,15 @@
 O projeto implementa o jogo **Levante a Bandeira** com três Arduinos que se
 comunicam por rádio nRF24L01:
 
-- **Placas de bandeira** (`MYIP` 48 e 37): o jogador segura uma em cada mão.
-  Cada placa representa uma bandeira (vermelha ou branca) e tem um sensor
-  ultrassônico HC-SR04. Quando o jogador levanta a placa, o sensor mede uma
-  distância diferente da distância calibrada. Se a diferença ultrapassar a
-  tolerância, a bandeira é considerada levantada e a placa avisa o mestre pelo
-  rádio.
-- **Placa mestre** (`MYIP` 23): recebe os pacotes das placas de bandeira,
-  identifica qual bandeira foi levantada e conduz o jogo. Ligada ao computador
-  por USB, ela também imprime os pacotes recebidos na serial.
+- **Placas de bandeira** (`MYIP` 48 e 37): cada placa representa uma bandeira
+  e tem um sensor ultrassônico HC-SR04 voltado para cima. O jogador
+  "levanta" a bandeira colocando a mão sobre o sensor; a placa percebe a
+  aproximação e avisa o mestre pelo rádio.
+- **Placa mestre** (`MYIP` 23): sorteia qual bandeira deve ser levantada,
+  recebe os pacotes das placas de bandeira, confere a resposta, acende um LED
+  quando o jogador acerta e controla tempo, pontos e vidas. Ligada ao
+  computador por USB, ela imprime os eventos do jogo e os pacotes recebidos na
+  serial.
 - **Backend** (`backend/`): um servidor Python que encontra portas seriais,
   conecta ao Arduino a **115200 baud**, lê as mensagens enviadas pela placa e
   disponibiliza os dados por uma API HTTP.
@@ -35,6 +35,7 @@ comunicam por rádio nRF24L01:
 | Processador | ATmega328P (Old Bootloader) |
 | Rádio | nRF24L01 |
 | Sensor de distância | HC-SR04 (somente nas placas de bandeira) |
+| LED + resistor de ~220 Ω | somente na placa mestre |
 
 ### Pinagem
 
@@ -47,34 +48,68 @@ comunicam por rádio nRF24L01:
 | HC-SR04 | TRIG | D4 |
 | HC-SR04 | ECHO | D5 |
 | HC-SR04 | VCC | 5 V |
+| LED (mestre) | ânodo, via resistor | D2 |
+
+O LED embutido do Nano (D13) não é usado para sinalização, pois o D13 é o SCK
+do barramento SPI do rádio.
 
 ## Firmware (`arduino/`)
 
-Todas as placas usam o mesmo sketch. O papel de cada uma é definido pelas
-constantes no topo de `arduino.ino`:
+Todas as placas usam o mesmo sketch. A única linha que muda entre elas é a
+constante `MYIP` no topo de `arduino.ino`; o `MYID` e o papel da placa são
+derivados dela:
 
 | `MYIP` | `MYID` | Papel |
 | --- | --- | --- |
-| 48 | 1 | Bandeira |
-| 37 | 2 | Bandeira |
-| 23 | — | Mestre |
+| 48 | 1 | Bandeira 1 |
+| 37 | 2 | Bandeira 2 |
+| 23 | 0 (`ID_MESTRE`) | Mestre |
 
 ### Gravação
 
 1. Instale a biblioteca **RF24** pelo Gerenciador de Bibliotecas da IDE.
 2. Selecione **Placa: Arduino Nano** e **Processador: ATmega328P (Old
    Bootloader)**.
-3. Ajuste `MYIP` e `MYID` em `arduino.ino` para a placa que será gravada.
+3. Ajuste `MYIP` em `arduino.ino` para a placa que será gravada (48, 37 ou 23).
 4. Faça o upload. O Monitor Serial usa **115200 baud**.
 
 ### Módulos
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| `arduino.ino` | Define `MYIP`/`MYID`, inicializa serial, rádio e sensor, e no `loop()` envia a distância medida para o mestre (placa 23) a cada 50 ms. |
-| `sensor_distancia.cpp` | `setupSensor()` configura TRIG/ECHO; `distancia_objeto()` dispara o pulso do HC-SR04 e converte o tempo de eco em distância. |
+| `arduino.ino` | Define `MYIP`/`MYID`, inicializa serial, rádio, sensor e LED, e contém `game(id)`, o laço do jogo de cada papel. O `loop()` chama `game(MYID)`. |
+| `game.h` / `game.cpp` | Constantes do jogo (limiares, tempos, vidas, pino do LED) e funções auxiliares: `bandeira_levantada()` (histerese da mão sobre o sensor), `sortear_bandeira()`, `tempo_da_rodada()` e `reset()`. |
+| `sensor_distancia.cpp` | `setupSensor()` configura TRIG/ECHO; `distancia_objeto()` dispara o pulso do HC-SR04 e retorna a distância em centímetros, ou `0` se não houver eco em 25 ms. |
 | `radio.cpp` | Configuração do nRF24L01 e protocolo de acesso ao meio (descrito abaixo). |
-| `game.cpp` | Lógica do jogo: na placa de bandeira, calibra a distância de referência e detecta quando a bandeira é levantada (`calibrar`, `ergueu_bandeira`); na placa mestre, sorteia a bandeira, aguarda a resposta dentro de um tempo que diminui com a dificuldade e controla as vidas do jogador. |
+
+## Regras do jogo
+
+### Placa de bandeira
+
+A placa mede a distância a cada 60 ms. Com a histerese abaixo, a bandeira não
+oscila quando a mão fica perto do limite:
+
+| Estado atual | Condição | Novo estado |
+| --- | --- | --- |
+| Abaixada | 2 cm < distância < 15 cm (`LIMIAR_LEVANTA_CM`) | Levantada |
+| Levantada | distância > 20 cm (`LIMIAR_ABAIXA_CM`) ou sem eco | Abaixada |
+
+A placa envia **um pacote por levantada**, na transição de abaixada para
+levantada. Para levantar de novo, o jogador tira a mão e a coloca outra vez.
+
+### Placa mestre
+
+1. Sorteia a bandeira da rodada (1 ou 2) e imprime `JOGO CMD n`.
+2. Espera a resposta por uma janela de `max(5000 − 400 × pontos, 1500)` ms:
+   5000 ms na primeira rodada, 400 ms a menos a cada acerto, até o mínimo de
+   1500 ms.
+3. Só considera pacotes DATA endereçados a ela; o byte 3 indica a bandeira.
+4. **Acerto:** soma um ponto e acende o LED (D2) por 500 ms.
+5. **Erro** (bandeira errada ou tempo esgotado): o jogador perde uma das 3
+   vidas.
+6. Sem vidas, imprime a pontuação final, espera 3 s e começa um novo jogo.
+
+Os valores ficam em `game.h` e podem ser ajustados nos testes com o hardware.
 
 ### Configuração do rádio
 
@@ -99,7 +134,7 @@ por software, no primeiro byte do pacote.
 | 1 | Origem | `MYIP` de quem envia |
 | 2 | Controle | `0` RTS, `1` CTS, `2` DATA, `3` ACK |
 | 3 | Dados | `MYID` da placa de bandeira (identifica qual bandeira) |
-| 4 | Dados | Distância medida pelo sensor |
+| 4 | Dados | Distância medida pelo sensor, em cm |
 
 Os pacotes CTS e ACK usam apenas os 3 primeiros bytes (cabeçalho).
 
@@ -122,6 +157,16 @@ O protocolo é próprio e implementado em `radio.cpp`:
 
 ### Saída serial
 
+A placa mestre imprime os eventos do jogo em linhas que começam com `JOGO`:
+
+| Linha | Significado |
+| --- | --- |
+| `JOGO INICIO` | Começou um novo jogo (3 vidas, 0 pontos). |
+| `JOGO CMD 1` | Bandeira sorteada para a rodada (1 ou 2). |
+| `JOGO ACERTO pontos=3 tempo=3800` | Resposta correta; pontuação atual e janela da próxima rodada em ms. |
+| `JOGO ERRO motivo=tempo vidas=2` | Resposta errada (`motivo=bandeira`) ou tempo esgotado (`motivo=tempo`); vidas restantes. |
+| `JOGO FIM pontos=7` | Acabaram as vidas; pontuação final. |
+
 Quando a placa recebe um pacote de dados, ela imprime uma linha no formato:
 
 ```text
@@ -129,14 +174,15 @@ Rcvd 5 Destino: 23 Origem: 48 Controle: 2 Dados: 1 : 12
 ```
 
 Também são impressas mensagens de diagnóstico, como `CTS enviado`,
-`Confirmacao ACK recebida` e `Meio ocupado`.
+`Confirmacao ACK recebida`, `Meio ocupado` e, nas placas de bandeira,
+`Bandeira levantada`.
 
 ## Backend e frontend
 
 O backend classifica como pacote as linhas que seguem o formato `Rcvd ...
-Destino: ... Origem: ... Controle: ... Dados: ...`. Outras linhas, como
-mensagens de confirmação e diagnóstico, também são mostradas, mas como
-mensagens comuns. A aplicação apenas lê a saída serial da placa e não envia
+Destino: ... Origem: ... Controle: ... Dados: ...` e como evento de jogo as
+linhas `JOGO ...` descritas acima. Outras linhas, como mensagens de
+confirmação e diagnóstico, também são mostradas, mas como mensagens comuns. A aplicação apenas lê a saída serial da placa e não envia
 comandos para ela.
 
 ### O que é necessário
@@ -233,6 +279,14 @@ O frontend consulta o backend local pelos seguintes endpoints:
 | `GET` | `/api/events?after=ID` | Retorna os eventos posteriores ao identificador informado. |
 | `POST` | `/api/connect` | Conecta à porta indicada em JSON, por exemplo `{"port": "/dev/ttyACM0"}`. |
 | `POST` | `/api/disconnect` | Desconecta da porta serial. |
+
+Cada evento tem `type` igual a `packet`, `game`, `log` ou `error`. Nos eventos
+`game`, o campo `game` traz a linha já interpretada, por exemplo:
+
+```json
+{"event": "cmd", "bandeira": 1}
+{"event": "erro", "motivo": "tempo", "vidas": 2}
+```
 
 ### Testes
 

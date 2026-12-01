@@ -11,14 +11,14 @@ Trabalho desenvolvido para a disciplina **Tópicos Especiais em Interfaces Compu
 O objetivo do trabalho é aprender a usar o meio sem fio com Arduinos. Para isso,
 o projeto implementa o jogo **Levante a Bandeira**:
 
-- Um jogador segura **duas placas**, cada uma representando uma bandeira
-  (vermelha ou branca). Cada placa tem um sensor ultrassônico **HC-SR04**.
-- Ao levantar uma das placas, o sensor percebe a variação de distância em
-  relação à distância calibrada. Quando essa variação ultrapassa uma tolerância,
-  a bandeira é considerada levantada.
-- A placa da bandeira envia essa informação pelo rádio **nRF24L01** para uma
-  terceira placa, o **mestre do jogo**, que identifica qual bandeira foi
-  levantada.
+- O jogador tem **duas placas**, cada uma representando uma bandeira. Cada
+  placa tem um sensor ultrassônico **HC-SR04** voltado para cima.
+- Para levantar uma bandeira, o jogador coloca a mão sobre o sensor da placa
+  correspondente. A placa percebe a aproximação e envia essa informação pelo
+  rádio **nRF24L01** para uma terceira placa, o **mestre do jogo**.
+- O mestre sorteia qual bandeira deve ser levantada, confere a resposta dentro
+  de um tempo que diminui a cada acerto, acende um LED quando o jogador acerta
+  e controla pontos e vidas.
 - A comunicação usa um protocolo próprio com escuta do meio (*carrier sense*) e
   troca **RTS/CTS/DATA/ACK**, implementado em `arduino/radio.cpp`.
 
@@ -33,16 +33,17 @@ o projeto implementa o jogo **Levante a Bandeira**:
 
 ## 🔌 Placas
 
-Todas as placas usam o **mesmo sketch**. Antes de gravar, ajuste `MYIP` (e
-`MYID`, nas placas de bandeira) no topo de `arduino/arduino.ino`.
+Todas as placas usam o **mesmo sketch**. Antes de gravar, ajuste apenas
+`MYIP` no topo de `arduino/arduino.ino`; o papel da placa é derivado dele.
 
 | Placa (`MYIP`) | Papel | `MYID` |
 | --- | --- | --- |
-| 48 | Bandeira | 1 |
-| 37 | Bandeira | 2 |
-| 23 | Mestre do jogo | — |
+| 48 | Bandeira 1 | 1 |
+| 37 | Bandeira 2 | 2 |
+| 23 | Mestre do jogo (LED no D2) | 0 |
 
-A pinagem e o formato dos pacotes estão em [DOCUMENTATION.md](./DOCUMENTATION.md).
+A pinagem, as regras do jogo e o formato dos pacotes estão em
+[DOCUMENTATION.md](./DOCUMENTATION.md).
 
 ## 📁 Estrutura
 
@@ -51,10 +52,10 @@ A pinagem e o formato dos pacotes estão em [DOCUMENTATION.md](./DOCUMENTATION.m
 ├── README.md
 ├── DOCUMENTATION.md
 ├── arduino/
-│   ├── arduino.ino            # setup/loop, MYIP/MYID e envio da distância
+│   ├── arduino.ino            # setup/loop, MYIP/MYID e laço do jogo
 │   ├── radio.h / radio.cpp    # nRF24L01 e protocolo RTS/CTS/DATA/ACK
 │   ├── sensor_distancia.h/.cpp# leitura do HC-SR04
-│   └── game.h / game.cpp      # lógica do jogo (bandeira e mestre)
+│   └── game.h / game.cpp      # constantes e funções do jogo
 ├── backend/
 │   ├── requirements.txt
 │   ├── server.py              # leitura da serial e API HTTP
@@ -74,7 +75,7 @@ Na IDE do Arduino, instale a biblioteca **RF24** e selecione:
 - **Placa:** Arduino Nano
 - **Processador:** ATmega328P (Old Bootloader)
 
-Abra `arduino/arduino.ino`, ajuste `MYIP`/`MYID` para a placa que será gravada e
+Abra `arduino/arduino.ino`, ajuste `MYIP` para a placa que será gravada e
 faça o upload. O Monitor Serial deve usar **115200 baud**.
 
 ### Backend
