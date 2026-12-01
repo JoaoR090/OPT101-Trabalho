@@ -1,45 +1,87 @@
-# OPT101 — Arduino
+# OPT101 — Levante a Bandeira
 
-Trabalho desenvolvido para a disciplina **Tópicos Especiais em Interfaces Computacionais**, utilizando **Arduino**.
+Trabalho desenvolvido para a disciplina **Tópicos Especiais em Interfaces Computacionais**, utilizando **Arduino** e comunicação sem fio com **nRF24L01**.
 
 ## 📚 Disciplina
 
 **Tópicos Especiais em Interfaces Computacionais**
 
-## 💻 Tecnologias
-
-- Arduino
-- C/C++ (Arduino)
-
 ## 🎯 Objetivo
 
-O objetivo do trabalho é aprender a usar o meio sem fio, com arduínos.
+O objetivo do trabalho é aprender a usar o meio sem fio com Arduinos. Para isso,
+o projeto implementa o jogo **Levante a Bandeira**:
+
+- Um jogador segura **duas placas**, cada uma representando uma bandeira
+  (vermelha ou branca). Cada placa tem um sensor ultrassônico **HC-SR04**.
+- Ao levantar uma das placas, o sensor percebe a variação de distância em
+  relação à distância calibrada. Quando essa variação ultrapassa uma tolerância,
+  a bandeira é considerada levantada.
+- A placa da bandeira envia essa informação pelo rádio **nRF24L01** para uma
+  terceira placa, o **mestre do jogo**, que identifica qual bandeira foi
+  levantada.
+- A comunicação usa um protocolo próprio com escuta do meio (*carrier sense*) e
+  troca **RTS/CTS/DATA/ACK**, implementado em `arduino/radio.cpp`.
+
+## 💻 Tecnologias
+
+- Arduino Nano — processador **ATmega328P (Old Bootloader)**
+- Rádio nRF24L01 (biblioteca [RF24](https://github.com/nRF24/RF24))
+- Sensor ultrassônico HC-SR04
+- C/C++ (Arduino)
+- Python 3 + pyserial (backend)
+- HTML, CSS e JavaScript nativos (frontend)
+
+## 🔌 Placas
+
+Todas as placas usam o **mesmo sketch**. Antes de gravar, ajuste `MYIP` (e
+`MYID`, nas placas de bandeira) no topo de `arduino/arduino.ino`.
+
+| Placa (`MYIP`) | Papel | `MYID` |
+| --- | --- | --- |
+| 48 | Bandeira | 1 |
+| 37 | Bandeira | 2 |
+| 23 | Mestre do jogo | — |
+
+A pinagem e o formato dos pacotes estão em [DOCUMENTATION.md](./DOCUMENTATION.md).
 
 ## 📁 Estrutura
 
 ```text
 .
 ├── README.md
+├── DOCUMENTATION.md
+├── arduino/
+│   ├── arduino.ino            # setup/loop, MYIP/MYID e envio da distância
+│   ├── radio.h / radio.cpp    # nRF24L01 e protocolo RTS/CTS/DATA/ACK
+│   ├── sensor_distancia.h/.cpp# leitura do HC-SR04
+│   └── game.h / game.cpp      # lógica do jogo (bandeira e mestre)
 ├── backend/
 │   ├── requirements.txt
-│   └── server.py
-├── frontend/
-│   ├── app.js
-│   ├── index.html
-│   └── styles.css
-└── arduino/
-    └── arduino.ino
+│   ├── server.py              # leitura da serial e API HTTP
+│   └── test_server.py
+└── frontend/
+    ├── index.html / app.js    # monitor serial
+    ├── game.html / game.js    # página do jogo
+    └── styles.css
 ```
 
 ## 🚀 Executar a aplicação
 
-O backend usa um ambiente virtual Python próprio e se comunica com o Arduino pela
-porta serial USB, em **115200 baud**. Os pré-requisitos, detalhes do frontend e
-da API estão em [DOCUMENTATION.md](./DOCUMENTATION.md).
+### Arduino
+
+Na IDE do Arduino, instale a biblioteca **RF24** e selecione:
+
+- **Placa:** Arduino Nano
+- **Processador:** ATmega328P (Old Bootloader)
+
+Abra `arduino/arduino.ino`, ajuste `MYIP`/`MYID` para a placa que será gravada e
+faça o upload. O Monitor Serial deve usar **115200 baud**.
 
 ### Backend
 
-Na raiz do projeto, crie e ative o ambiente virtual e instale as dependências:
+O backend usa um ambiente virtual Python próprio e se comunica com o Arduino pela
+porta serial USB, em **115200 baud**. Na raiz do projeto, crie e ative o
+ambiente virtual e instale as dependências:
 
 ```bash
 python3 -m venv backend/.venv
@@ -63,7 +105,10 @@ Abra `http://127.0.0.1:5500`, atualize a lista de portas e conecte à porta do
 Arduino. Feche o Monitor Serial da IDE do Arduino antes de conectar, pois uma
 porta serial só pode ser usada por um programa de cada vez.
 
-## 👨‍🎓 Trabalho acadêmicore
+Os detalhes do firmware, do protocolo de rádio, do frontend e da API estão em
+[DOCUMENTATION.md](./DOCUMENTATION.md).
+
+## 👨‍🎓 Trabalho acadêmico
 
 Este projeto foi desenvolvido como atividade acadêmica para a disciplina **Tópicos Especiais em Interfaces Computacionais**.
 
