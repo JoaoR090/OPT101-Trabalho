@@ -61,8 +61,8 @@ derivados dela:
 
 | `MYIP` | `MYID` | Papel |
 | --- | --- | --- |
-| 48 | 1 | Bandeira 1 |
-| 37 | 2 | Bandeira 2 |
+| 48 | 1 | Bandeira da direita |
+| 37 | 2 | Bandeira da esquerda |
 | 23 | 0 (`ID_MESTRE`) | Mestre |
 
 ### Gravação
@@ -99,7 +99,8 @@ levantada. Para levantar de novo, o jogador tira a mão e a coloca outra vez.
 
 ### Placa mestre
 
-1. Sorteia a bandeira da rodada (1 ou 2) e imprime `JOGO CMD n`.
+1. Sorteia a bandeira da rodada (1 = direita, 2 = esquerda) e imprime
+   `JOGO CMD n`.
 2. Espera a resposta por uma janela de `max(5000 − 400 × pontos, 1500)` ms:
    5000 ms na primeira rodada, 400 ms a menos a cada acerto, até o mínimo de
    1500 ms.
@@ -162,7 +163,7 @@ A placa mestre imprime os eventos do jogo em linhas que começam com `JOGO`:
 | Linha | Significado |
 | --- | --- |
 | `JOGO INICIO` | Começou um novo jogo (3 vidas, 0 pontos). |
-| `JOGO CMD 1` | Bandeira sorteada para a rodada (1 ou 2). |
+| `JOGO CMD 1` | Bandeira sorteada para a rodada: 1 = direita (placa 48), 2 = esquerda (placa 37). |
 | `JOGO ACERTO pontos=3 tempo=3800` | Resposta correta; pontuação atual e janela da próxima rodada em ms. |
 | `JOGO ERRO motivo=tempo vidas=2` | Resposta errada (`motivo=bandeira`) ou tempo esgotado (`motivo=tempo`); vidas restantes. |
 | `JOGO FIM pontos=7` | Acabaram as vidas; pontuação final. |

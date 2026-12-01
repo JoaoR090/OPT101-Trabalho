@@ -2,9 +2,9 @@
 #include "sensor_distancia.h"
 #include "game.h"
 
-// Única linha que muda entre as placas: 48 e 37 são bandeiras, 23 é o mestre
+// Única linha que muda entre as placas: 48 = bandeira direita, 37 = bandeira esquerda, 23 = mestre
 extern const byte MYIP = 48;
-// Derivado do MYIP: 1 = placa 48, 2 = placa 37, 0 (ID_MESTRE) = placa 23
+// Derivado do MYIP: 1 = direita (48), 2 = esquerda (37), 0 (ID_MESTRE) = mestre (23)
 const byte MYID = (MYIP == 48) ? 1 : (MYIP == 37) ? 2 : ID_MESTRE;
 
 void setup() {
