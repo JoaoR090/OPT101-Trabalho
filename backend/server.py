@@ -25,6 +25,12 @@ PACKET_PATTERN = re.compile(
     r"\s+Dados:\s+(?P<data>\d+)\s*:\s*(?P<extra>.*)"
 )
 
+# Eventos de jogo impressos pela placa mestre, por exemplo "JOGO CMD 1" ou
+# "JOGO ERRO motivo=tempo vidas=2".
+GAME_PATTERN = re.compile(
+    r"^JOGO\s+(?P<event>INICIO|CMD|ACERTO|ERRO|FIM)\b(?P<rest>.*)$"
+)
+
 
 class MonitorError(Exception):
     """Representa erros esperados durante o gerenciamento da porta serial."""
@@ -57,6 +63,34 @@ def parse_serial_line(message):
         packet["extra"] = [int(value) for value in extra.split()]
 
     return packet
+
+
+def parse_game_line(message):
+    """Converte uma linha de evento do jogo para campos estruturados."""
+
+    match = GAME_PATTERN.match(message.strip())
+
+    if not match:
+        return None
+
+    game = {"event": match["event"].lower()}
+    rest = match["rest"].split()
+
+    if game["event"] == "cmd":
+        # "JOGO CMD 2": a bandeira sorteada vem logo após o comando.
+        if len(rest) != 1 or not rest[0].isdigit():
+            return None
+        game["bandeira"] = int(rest[0])
+        return game
+
+    # Os demais eventos trazem pares chave=valor; números viram inteiros.
+    for field in rest:
+        key, separator, value = field.partition("=")
+        if not separator:
+            return None
+        game[key] = int(value) if value.isdigit() else value
+
+    return game
 
 
 class SerialMonitor:
@@ -178,18 +212,24 @@ class SerialMonitor:
             if not message:
                 continue
 
-            # Tenta reconhecer o formato de pacote; tudo o mais é log textual.
+            # Tenta reconhecer pacotes e eventos de jogo; o resto é log textual.
             packet = parse_serial_line(message)
-            event_type = "packet" if packet is not None else "log"
+            game = parse_game_line(message) if packet is None else None
+            if packet is not None:
+                event_type = "packet"
+            elif game is not None:
+                event_type = "game"
+            else:
+                event_type = "log"
             with self._lock:
                 # Ignora dados que cheguem depois de a conexão ser encerrada.
                 if self._serial is not connection:
                     return
                 if packet is not None:
                     self._packet_count += 1
-                self._append_event_locked(event_type, message, packet)
+                self._append_event_locked(event_type, message, packet, game)
 
-    def _append_event_locked(self, event_type, message, packet=None):
+    def _append_event_locked(self, event_type, message, packet=None, game=None):
         """Adiciona um evento; deve ser chamado enquanto o lock está adquirido."""
         # O horário UTC facilita comparação e conversão para o fuso do navegador.
         timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -199,6 +239,7 @@ class SerialMonitor:
             "type": event_type,
             "message": message,
             "packet": packet,
+            "game": game,
         }
         self._next_event_id += 1
         self._events.append(event)
