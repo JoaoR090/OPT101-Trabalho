@@ -2,8 +2,10 @@
 #include "sensor_distancia.h"
 #include "game.h"
 
-extern const byte MYIP = 48;// IP da plaqunha temos as plaquinhas 23, 37 e 48
-const byte MYID = 1;// 1 é o 48 e o 2 é o 37
+// Única linha que muda entre as placas: 48 e 37 são bandeiras, 23 é o mestre
+extern const byte MYIP = 48;
+// Derivado do MYIP: 1 = placa 48, 2 = placa 37, 0 (ID_MESTRE) = placa 23
+const byte MYID = (MYIP == 48) ? 1 : (MYIP == 37) ? 2 : ID_MESTRE;
 
 void setup() {
   Serial.begin(115200);
@@ -13,6 +15,12 @@ void setup() {
 
   setupRadio();
   setupSensor();
+
+  if (MYID == ID_MESTRE) {
+    pinMode(PINO_LED, OUTPUT);
+    digitalWrite(PINO_LED, LOW);
+    randomSeed(analogRead(A0));// A0 desconectado gera uma semente diferente a cada boot
+  }
 }
 
 byte payload[5] = {0, 0, 0, 0, 0};// Vetor de 5 bytes denominado payload
@@ -20,38 +28,66 @@ byte payload[5] = {0, 0, 0, 0, 0};// Vetor de 5 bytes denominado payload
 void envia_distancia(float distancia){
   payload[3] = MYID;
   payload[4] = (byte)distancia;
-  envia(&payload[0], 5, 23);// Enviamos o payload com tamanho 5 para o endereço 37 com dados
+  envia(&payload[0], 5, IP_MESTRE);// Enviamos o payload com tamanho 5 para o mestre
 }
 
-void game(float margem_erro, int id){
-    if(id == 1 || id == 2) {
-        float limiar = calibrar();
+void game(byte id){
+    if(id != ID_MESTRE) {
+        bool levantada = false;
         while(1) {
             float distancia = distancia_objeto();
-            if (ergueu_bandeira(margem_erro, limiar, distancia)) {
+            bool levantada_agora = bandeira_levantada(levantada, distancia);
+            if (levantada_agora && !levantada) {// Envia só na transição abaixada -> levantada
+                Serial.println(F("Bandeira levantada"));
                 envia_distancia(distancia);
             }
+            levantada = levantada_agora;
+            delay(INTERVALO_LEITURA_MS);
         }
     } else {
-        int dificuldade = 0;
-        int vidas = MAX_VIDA;
-        unsigned long int tempo_de_espera = 5000;
+        int dificuldade;// Também é a pontuação: aumenta 1 a cada acerto
+        int vidas;
+        reset(&dificuldade, &vidas);
+        Serial.println(F("JOGO INICIO"));
         while(1) {
-            id_bandeira = sortear_bandeira();
-            //TODO: liga led
-            unsigned long int tempo_inicial = millis();
-            while(milis() - tempo_inicial < ((tempo_de_espera - ((dificuldade * 400) % 4500)) )) {
-                receber(&payload, 5);
-                if (payload[3] == id_bandeira &&) {
-                    dificuldade += 1;
-                    break;
+            byte id_bandeira = sortear_bandeira();
+            unsigned long limite = tempo_da_rodada(dificuldade);
+            Serial.print(F("JOGO CMD "));
+            Serial.println(id_bandeira);
+
+            // Espera a resposta de uma das bandeiras até o fim da janela
+            byte resposta = 0;
+            unsigned long tempo_inicial = millis();
+            while(resposta == 0 && millis() - tempo_inicial < limite) {
+                memset(payload, 0, sizeof(payload));// Descarta dados da rodada anterior
+                receber(payload, 5);
+                // Só vale um pacote DATA endereçado ao mestre (um RTS sozinho não conta)
+                if (payload[0] == MYIP && payload[2] == CONTROLE_DATA) {
+                    resposta = payload[3];
                 }
             }
 
-            if(milis() - tempo_inicial < ((tempo_de_espera - ((dificuldade * 400) % 4500)) )) {
+            if (resposta == id_bandeira) {
+                dificuldade += 1;
+                Serial.print(F("JOGO ACERTO pontos="));
+                Serial.print(dificuldade);
+                Serial.print(F(" tempo="));
+                Serial.println(tempo_da_rodada(dificuldade));
+                digitalWrite(PINO_LED, HIGH);
+                delay(LED_ACERTO_MS);
+                digitalWrite(PINO_LED, LOW);
+            } else {
                 vidas -= 1;
+                Serial.print(F("JOGO ERRO motivo="));
+                Serial.print(resposta == 0 ? F("tempo") : F("bandeira"));
+                Serial.print(F(" vidas="));
+                Serial.println(vidas);
                 if (vidas <= 0) {
+                    Serial.print(F("JOGO FIM pontos="));
+                    Serial.println(dificuldade);
+                    delay(PAUSA_FIM_MS);
                     reset(&dificuldade, &vidas);
+                    Serial.println(F("JOGO INICIO"));
                 }
             }
         }
@@ -59,5 +95,5 @@ void game(float margem_erro, int id){
 }
 
 void loop() {
-  game()
+  game(MYID);
 }

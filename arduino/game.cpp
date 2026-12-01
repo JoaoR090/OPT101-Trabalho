@@ -1,11 +1,17 @@
 #include "game.h"
-#include "sensor_distancia.h"
 
-const byte MAX_VIDA = 3;// Número máximo de vida
+// Sorteia a bandeira da rodada: 1 (placa 48) ou 2 (placa 37)
+byte sortear_bandeira(){
+    return random(1, 3);
+}
 
-//TODO: sortear_bandeira e reset
-int sortear_bandeira(){
-    return millis() % 2;
+// Janela de resposta da rodada: diminui a cada acerto até o tempo mínimo
+unsigned long tempo_da_rodada(int dificuldade){
+    long tempo = TEMPO_INICIAL_MS - (long)REDUCAO_ACERTO_MS * dificuldade;
+    if (tempo < TEMPO_MINIMO_MS) {
+        return TEMPO_MINIMO_MS;
+    }
+    return tempo;
 }
 
 void reset(int* dificuldade, int* vidas){
@@ -13,13 +19,11 @@ void reset(int* dificuldade, int* vidas){
     *vidas = MAX_VIDA;
 }
 
-float calibrar(){
-    return distacia_objeto();
-}
-
-bool ergueu_bandeira(float margem_erro, float limiar, float distancia){
-    if (distancia - margem_erro < limiar) {
-        return true;
-    } 
-    return false;
+// Retorna o novo estado da bandeira a partir do estado atual e da distância (cm).
+// distancia == 0 significa que o sensor não recebeu eco (nada sobre ele).
+bool bandeira_levantada(bool levantada, float distancia){
+    if (!levantada) {
+        return distancia > DISTANCIA_MINIMA_CM && distancia < LIMIAR_LEVANTA_CM;
+    }
+    return !(distancia == 0 || distancia > LIMIAR_ABAIXA_CM);
 }
