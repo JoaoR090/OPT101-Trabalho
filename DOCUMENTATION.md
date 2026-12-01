@@ -178,6 +178,36 @@ Também são impressas mensagens de diagnóstico, como `CTS enviado`,
 `Confirmacao ACK recebida`, `Meio ocupado` e, nas placas de bandeira,
 `Bandeira levantada`.
 
+### Depuração
+
+Em `game.h`, duas chaves ajudam a acompanhar a comunicação entre as placas.
+Nenhuma delas altera o protocolo do `radio.cpp`.
+
+| Constante | Efeito |
+| --- | --- |
+| `DEBUG_JOGO 1` | Imprime linhas `DBG ...` na serial (ligado por padrão). Use `0` para desligar. |
+| `TESTE_ENVIO_CONTINUO 1` | A placa de bandeira ignora o sensor e envia um pacote a cada `INTERVALO_TESTE_MS` (1 s). Serve para testar só o rádio. |
+
+Linhas impressas com `DEBUG_JOGO` ligado:
+
+| Placa | Linha | Significado |
+| --- | --- | --- |
+| Todas | `DBG placa MYIP=37 MYID=2 papel=bandeira` | Confirma o firmware e o papel gravados na placa. |
+| Bandeira | `DBG dist=8.50 cm levantada=1` | Distância medida e estado da bandeira (a cada 500 ms e em toda mudança). |
+| Bandeira | `DBG envia origem=37 destino=23 bandeira=2` | Início do envio ao mestre. |
+| Bandeira | `DBG envia terminou em 64 ms` | Duração do handshake RTS/CTS/DATA/ACK. |
+| Mestre | `DBG pacote destino=23 origem=37 controle=2 dado=2 aceito` | Último pacote lido por `receber()`; `ignorado` quando não é um DATA para o mestre. |
+| Mestre | `DBG rodada: 160 chamadas de receber em 5002 ms, resposta=0` | Resumo da janela de resposta da rodada. |
+
+A sequência esperada de um envio bem-sucedido é:
+
+```text
+Bandeira:  Bandeira levantada → DBG envia ... → Confirmacao CTS recebida
+           → Confirmacao ACK recebida → DBG envia terminou em N ms
+Mestre:    CTS enviado → ACK enviado → Rcvd 5 Destino: 23 Origem: 37 ...
+           → DBG pacote ... aceito → JOGO ACERTO / JOGO ERRO motivo=bandeira
+```
+
 ## Backend e frontend
 
 O backend classifica como pacote as linhas que seguem o formato `Rcvd ...

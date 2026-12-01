@@ -22,6 +22,12 @@ const byte MAX_VIDA = 3;// Número máximo de vida
 #define LED_ACERTO_MS 500       // tempo que o LED fica aceso após um acerto
 #define PAUSA_FIM_MS 3000       // pausa entre o fim de um jogo e o próximo
 
+// Depuração (não altera o protocolo do radio.cpp)
+#define DEBUG_JOGO 1             // 1: imprime linhas "DBG ..." na serial; 0: desliga
+#define TESTE_ENVIO_CONTINUO 0   // 1: a bandeira envia a cada INTERVALO_TESTE_MS, sem usar o sensor
+#define INTERVALO_TESTE_MS 1000
+#define INTERVALO_LOG_DIST_MS 500 // intervalo entre as linhas "DBG dist" da bandeira
+
 void game(byte id);
 unsigned long tempo_da_rodada(int dificuldade);
 byte sortear_bandeira();
