@@ -2,8 +2,6 @@
 #include "sensor_distancia.h"
 #include "game.h"
 
-#define ID_MESTRE 0
-#define IP_MESTRE 23
 // Única linha que muda entre as placas: 48 = bandeira direita, 37 = bandeira esquerda, 23 = mestre
 extern const byte MYIP = 23;
 // Derivado do MYIP: 1 = direita (48), 2 = esquerda (37), 0 (ID_MESTRE) = mestre (23)
