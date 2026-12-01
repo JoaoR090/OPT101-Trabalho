@@ -1,50 +1,24 @@
 #include "game.h"
 #include "sensor_distancia.h"
-#include "radio.h"
+
+const byte MAX_VIDA = 3;// Número máximo de vida
 
 //TODO: sortear_bandeira e reset
+int sortear_bandeira(){
+    return millis() % 2;
+}
 
-void game(float margem_erro, int id){
-    if(id == 1 || id == 2) {
-        float limiar = calibrar();
-        while(1) {
-            if (ergueu_bandeira(margem_erro, limiar)) {
-                envia_distancia();
-            }
-        }
-    } else {
-        byte payload[5] = {0, 0, 0, 0, 0}
-        int dificuldade = 0;
-        int vidas = 3;
-        unsigned long int tempo_de_espera = 5000;
-        while(1) {
-            id_bandeira = sortear_bandeira(dificuldade);
-            unsigned long int tempo_inicial = millis();
-            while(milis() - tempo_inicial < ((tempo_de_espera - ((dificuldade * 100) % 4000)) )) {
-                receber(&payload, 5);
-                if (payload[3] == id_bandeira) {
-                    dificuldade += 1;
-                    id_bandeira = sortear_bandeira(dificuldade);
-                    break;
-                }
-            }
-
-            if(milis() - tempo_inicial < ((tempo_de_espera - ((dificuldade * 100) % 4000)) )) {
-                vidas -= 1;
-                if (vidas <= 0) {
-                    reset(&dificuldade, &vidas);
-                }
-            }
-        }
-    }
+void reset(int* dificuldade, int* vidas){
+    *dificuldade = 0;
+    *vidas = MAX_VIDA;
 }
 
 float calibrar(){
     return distacia_objeto();
 }
 
-bool ergueu_bandeira(float margem_erro, float limiar){
-    if (distancia_objeto() - margem_erro < limiar) {
+bool ergueu_bandeira(float margem_erro, float limiar, float distancia){
+    if (distancia - margem_erro < limiar) {
         return true;
     } 
     return false;
