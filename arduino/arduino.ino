@@ -3,11 +3,7 @@
 #include "game.h"
 
 // Única linha que muda entre as placas: 48 = bandeira direita, 37 = bandeira esquerda, 23 = mestre
-<<<<<<< HEAD
-extern const byte MYIP = 37;
-=======
 extern const byte MYIP = 23;
->>>>>>> e38bd038c1307ce3175ff69c5a5ba8f999169ed2
 // Derivado do MYIP: 1 = direita (48), 2 = esquerda (37), 0 (ID_MESTRE) = mestre (23)
 const byte MYID = (MYIP == 48) ? 1 : (MYIP == 37) ? 2 : ID_MESTRE;
 
