@@ -93,6 +93,15 @@ primeira execução, inicia o backend (`http://127.0.0.1:8000`) e o frontend
 jogo. **Ctrl+C** encerra os dois. As seções abaixo descrevem os mesmos passos
 feitos manualmente.
 
+### Acesso por outra máquina da rede
+
+Backend e frontend escutam em todas as interfaces (`0.0.0.0`), então outro
+computador na mesma rede abre a aplicação pelo IP da máquina que roda o
+`iniciar.sh`, por exemplo `http://172.16.1.X:5500/game.html`. O script mostra
+esses endereços ao iniciar. A página chama a API no mesmo IP pelo qual foi
+aberta, na porta 8000; as portas **5500** e **8000** precisam estar liberadas
+no firewall dessa máquina.
+
 ### Backend
 
 O backend usa um ambiente virtual Python próprio e se comunica com o Arduino pela

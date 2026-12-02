@@ -1,5 +1,7 @@
-// Endereço da API local iniciada pelo backend Python.
-const API_BASE = "http://127.0.0.1:8000/api";
+// Endereço da API do backend Python: mesma máquina que serviu a página, porta 8000.
+// Assim a página funciona tanto em 127.0.0.1 quanto pelo IP da rede (ex.: 172.16.1.X).
+const API_HOST = window.location.hostname || "127.0.0.1";
+const API_BASE = `http://${API_HOST}:8000/api`;
 
 // Referências aos elementos que o JavaScript atualiza na página.
 const elements = {

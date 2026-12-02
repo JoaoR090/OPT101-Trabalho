@@ -282,7 +282,10 @@ python3 -m http.server 5500 --directory frontend
 ```
 
 No Windows, se `python3` não estiver disponível, use `python` no lugar. Abra
-`http://127.0.0.1:5500` no navegador. Com o backend em execução, atualize a
+`http://127.0.0.1:5500` no navegador. Em outra máquina da mesma rede, use o IP
+desta (por exemplo `http://172.16.1.X:5500`): o `http.server` e o backend escutam
+em todas as interfaces, e a página chama a API no mesmo IP pelo qual foi aberta,
+na porta 8000. As portas 5500 e 8000 precisam estar liberadas no firewall. Com o backend em execução, atualize a
 lista de portas, selecione a porta do Arduino e pressione **Conectar**.
 
 ### Página do jogo

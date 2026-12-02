@@ -35,12 +35,22 @@ trap encerrar EXIT INT TERM
 "$PYTHON" -u backend/server.py &
 BACKEND_PID=$!
 
-python3 -u -m http.server "$FRONTEND_PORTA" --bind 127.0.0.1 --directory frontend &
+# 0.0.0.0: a página também pode ser aberta por outras máquinas da mesma rede.
+python3 -u -m http.server "$FRONTEND_PORTA" --bind 0.0.0.0 --directory frontend &
 FRONTEND_PID=$!
 
 echo
 echo "Monitor serial:  http://127.0.0.1:$FRONTEND_PORTA"
 echo "Página do jogo:  http://127.0.0.1:$FRONTEND_PORTA/game.html"
+# Endereços desta máquina na rede local, para abrir a página de outro computador.
+# Ignora as interfaces virtuais do Docker e do libvirt.
+if command -v ip >/dev/null; then
+  ip -4 -o addr show scope global \
+    | awk '$2 !~ /^(docker|br-|virbr|veth)/ { split($4, a, "/"); print a[1] }' \
+    | while read -r IP_REDE; do
+        echo "Na rede local:   http://$IP_REDE:$FRONTEND_PORTA/game.html"
+      done
+fi
 echo "Pressione Ctrl+C para encerrar."
 echo
 

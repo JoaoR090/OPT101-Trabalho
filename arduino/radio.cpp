@@ -27,7 +27,7 @@ void setupRadio() {
 	// because these examples are likely run with nodes in close proximity to
 	// each other.
 	radio.setPALevel(RF24_PA_MAX);// RF24_PA_MAX is default.
-	radio.setChannel(30);
+	radio.setChannel(100);
 	radio.setPayloadSize(5);
 	radio.setAutoAck(false);
 	radio.setCRCLength(RF24_CRC_DISABLED);

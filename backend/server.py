@@ -12,7 +12,8 @@ import serial
 from serial.tools import list_ports
 
 # Configurações comuns do servidor e da conexão com o Arduino.
-HOST = "127.0.0.1"
+# 0.0.0.0 aceita conexões de outras máquinas da rede, além de 127.0.0.1.
+HOST = "0.0.0.0"
 PORT = 8000
 BAUD_RATE = 115200
 MAX_EVENTS = 500
@@ -347,7 +348,7 @@ def main():
     """Inicia o servidor e libera recursos ao receber Ctrl+C."""
     # ThreadingHTTPServer mantém consultas disponíveis durante a leitura serial.
     server = ThreadingHTTPServer((HOST, PORT), RequestHandler)
-    print(f"Backend serial disponível em http://{HOST}:{PORT}")
+    print(f"Backend serial disponível na porta {PORT} (http://127.0.0.1:{PORT} nesta máquina)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
