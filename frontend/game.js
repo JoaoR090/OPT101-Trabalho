@@ -1,193 +1,239 @@
-const elements = {
-  setup: document.querySelector("#gameSetup"),
-  playerCount: document.querySelector("#playerCount"),
-  playerNames: document.querySelector("#playerNames"),
-  setupMessage: document.querySelector("#setupMessage"),
-  startGame: document.querySelector("#startGame"),
-  panel: document.querySelector("#gamePanel"),
-  roundLabel: document.querySelector("#roundLabel"),
-  playersRemaining: document.querySelector("#playersRemaining"),
-  prompt: document.querySelector("#gamePrompt"),
-  instruction: document.querySelector("#gameInstruction"),
-  masterControls: document.querySelector("#masterControls"),
-  responseControls: document.querySelector("#responseControls"),
-  activePlayers: document.querySelector("#activePlayers"),
-  eliminatedSection: document.querySelector("#eliminatedSection"),
-  eliminatedPlayers: document.querySelector("#eliminatedPlayers"),
-  message: document.querySelector("#gameMessage"),
-  nextRound: document.querySelector("#nextRound"),
-  newGame: document.querySelector("#newGame"),
+// Endereço da API local iniciada pelo backend Python.
+const API_BASE = "http://127.0.0.1:8000/api";
+// A página do jogo consulta o backend mais vezes que o monitor para o cronômetro
+// reagir rápido aos eventos da placa mestre.
+const POLL_INTERVAL_MS = 250;
+
+// Bandeiras do jogo, na numeração usada pela placa mestre (JOGO CMD n).
+const FLAGS = {
+  1: { side: "direita", label: "Direita", arrow: "→", board: 48 },
+  2: { side: "esquerda", label: "Esquerda", arrow: "←", board: 37 },
 };
 
-const flagNames = {
-  red: "bandeira vermelha",
-  white: "bandeira branca",
-  both: "as duas bandeiras",
+// Mesmas regras de game.h: janela de resposta e número de vidas.
+const RULES = {
+  initialWindowMs: 5000,
+  stepMs: 400,
+  minimumWindowMs: 1500,
+  maxLives: 3,
 };
 
-let players = [];
-let round = 0;
-let command = null;
-let currentPlayerIndex = 0;
-let stage = "setup";
+// Janela de resposta de uma rodada, igual a tempo_da_rodada() no Arduino.
+function roundWindow(points) {
+  return Math.max(RULES.initialWindowMs - RULES.stepMs * points, RULES.minimumWindowMs);
+}
 
-function renderNameFields() {
-  const count = Number(elements.playerCount.value);
-  const currentNames = [...elements.playerNames.querySelectorAll("input")].map((input) => input.value);
-  elements.playerNames.replaceChildren();
+function initialState() {
+  return {
+    phase: "waiting", // waiting | ready | command | result | over
+    points: 0,
+    lives: RULES.maxLives,
+    round: 0,
+    flag: null,
+    roundStartedAt: null,
+    windowMs: null,
+    answer: null,
+    result: null,
+    finalPoints: null,
+  };
+}
 
-  for (let index = 0; index < count; index += 1) {
-    const label = document.createElement("label");
-    label.className = "player-name-field";
-    label.textContent = `Jogador ${index + 1}`;
+// Aplica um evento da API ao estado do jogo. Não acessa a página, só calcula.
+function applyEvent(state, event, receivedAt) {
+  // Pacote DATA recebido pelo mestre: o campo "data" é o MYID da bandeira.
+  if (event.type === "packet" && event.packet && event.packet.control === 2) {
+    return state.phase === "command" ? { ...state, answer: event.packet.data } : state;
+  }
+  if (event.type !== "game" || !event.game) {
+    return state;
+  }
 
-    const input = document.createElement("input");
-    input.type = "text";
-    input.maxLength = 24;
-    input.autocomplete = "off";
-    input.placeholder = `Nome do jogador ${index + 1}`;
-    input.value = currentNames[index] || "";
-    input.dataset.playerName = String(index);
-    label.append(input);
-    elements.playerNames.append(label);
+  const game = event.game;
+  switch (game.event) {
+    case "inicio":
+      return { ...initialState(), phase: "ready" };
+    case "cmd":
+      return {
+        ...state,
+        phase: "command",
+        round: state.round + 1,
+        flag: game.bandeira,
+        roundStartedAt: receivedAt,
+        windowMs: roundWindow(state.points),
+        answer: null,
+        result: null,
+      };
+    case "acerto":
+      return {
+        ...state,
+        phase: "result",
+        points: game.pontos ?? state.points + 1,
+        result: { kind: "acerto" },
+      };
+    case "erro":
+      return {
+        ...state,
+        phase: "result",
+        lives: game.vidas ?? state.lives - 1,
+        result: { kind: "erro", reason: game.motivo },
+      };
+    case "fim":
+      return {
+        ...state,
+        phase: "over",
+        finalPoints: game.pontos ?? state.points,
+      };
+    default:
+      return state;
   }
 }
 
-function showGameMessage(message, kind = "info") {
-  elements.message.textContent = message;
-  elements.message.dataset.kind = kind;
+// Permite testar as funções acima com Node, sem navegador.
+if (typeof module !== "undefined") {
+  module.exports = { applyEvent, initialState, roundWindow, FLAGS };
 }
 
-function renderPlayers() {
-  elements.activePlayers.replaceChildren();
-  const activePlayers = players.filter((player) => player.active);
-  elements.playersRemaining.textContent = `${activePlayers.length} ${activePlayers.length === 1 ? "jogador restante" : "jogadores restantes"}`;
+// ---------------------------------------------------------------------------
+// Interface: só executa no navegador.
+// ---------------------------------------------------------------------------
+if (typeof document !== "undefined") {
+  const elements = {
+    badge: document.querySelector("#connectionBadge"),
+    connectionLabel: document.querySelector("#connectionLabel"),
+    notice: document.querySelector("#connectionNotice"),
+    status: document.querySelector("#gameStatus"),
+    headline: document.querySelector("#gameHeadline"),
+    flagLeft: document.querySelector("#flagLeft"),
+    flagRight: document.querySelector("#flagRight"),
+    timer: document.querySelector("#timer"),
+    timerBar: document.querySelector("#timerBar"),
+    timerLabel: document.querySelector("#timerLabel"),
+    result: document.querySelector("#gameResult"),
+    points: document.querySelector("#pointsValue"),
+    lives: document.querySelector("#livesValue"),
+    round: document.querySelector("#roundValue"),
+  };
 
-  for (const [index, player] of players.entries()) {
-    if (!player.active) continue;
+  let state = initialState();
+  let lastEventId = 0;
+  let firstLoad = true;
+  let pollInProgress = false;
 
-    const row = document.createElement("li");
-    row.className = "player-row";
-    row.dataset.current = String(stage === "response" && index === currentPlayerIndex);
-
-    const name = document.createElement("strong");
-    name.textContent = player.name;
-    const status = document.createElement("span");
-    status.className = "player-status";
-    status.textContent = stage === "response" && index === currentPlayerIndex
-      ? "Sua vez"
-      : "Na partida";
-    row.append(name, status);
-    elements.activePlayers.append(row);
+  async function request(path) {
+    const response = await fetch(`${API_BASE}${path}`);
+    const payload = await response.json();
+    if (!response.ok) {
+      throw new Error(payload.error || `Erro HTTP ${response.status}`);
+    }
+    return payload;
   }
 
-  const eliminated = players.filter((player) => !player.active);
-  elements.eliminatedSection.hidden = eliminated.length === 0;
-  elements.eliminatedPlayers.replaceChildren();
-  for (const player of eliminated) {
-    const item = document.createElement("li");
-    item.textContent = player.name;
-    elements.eliminatedPlayers.append(item);
-  }
-}
-
-function setStage(nextStage) {
-  stage = nextStage;
-  elements.masterControls.hidden = stage !== "command";
-  elements.responseControls.hidden = stage !== "response";
-  elements.nextRound.hidden = stage !== "next";
-  renderPlayers();
-}
-
-function beginRound() {
-  round += 1;
-  command = null;
-  elements.roundLabel.textContent = `Rodada ${round}`;
-  elements.prompt.textContent = "Mestre, levante uma ou ambas as bandeiras";
-  elements.instruction.textContent = "Escolha o comando. Depois, cada jogador ativo deverá reproduzi-lo corretamente.";
-  showGameMessage("O mestre escolhe o próximo comando.");
-  setStage("command");
-}
-
-function startGame() {
-  const names = [...elements.playerNames.querySelectorAll("input")]
-    .map((input, index) => input.value.trim() || `Jogador ${index + 1}`);
-  const normalizedNames = names.map((name) => name.toLocaleLowerCase("pt-BR"));
-  if (new Set(normalizedNames).size !== normalizedNames.length) {
-    elements.setupMessage.textContent = "Use nomes diferentes para identificar cada jogador.";
-    elements.setupMessage.dataset.kind = "error";
-    return;
+  function flagLabel(flagId) {
+    return FLAGS[flagId] ? FLAGS[flagId].label : `bandeira ${flagId}`;
   }
 
-  players = names.map((name) => ({ name, active: true }));
-  round = 0;
-  elements.setup.hidden = true;
-  elements.panel.hidden = false;
-  beginRound();
-}
-
-function announceCommand(nextCommand) {
-  command = nextCommand;
-  currentPlayerIndex = players.findIndex((player) => player.active);
-  elements.prompt.textContent = `O mestre levantou ${flagNames[command]}`;
-  elements.instruction.textContent = `Passe o dispositivo para ${players[currentPlayerIndex].name}. Escolha a mesma combinação de bandeiras.`;
-  showGameMessage("Agora é a vez dos jogadores responderem, um por vez.");
-  setStage("response");
-}
-
-function recordResponse(response) {
-  const player = players[currentPlayerIndex];
-  if (!player || !player.active || stage !== "response") return;
-
-  if (response === command) {
-    showGameMessage(`${player.name} acertou e continua na partida.`, "success");
-  } else {
-    player.active = false;
-    showGameMessage(`${player.name} errou e foi desclassificado.`, "error");
+  function showConnection(connected, message) {
+    elements.badge.dataset.connected = String(connected);
+    elements.connectionLabel.textContent = connected ? "Mestre conectado" : "Desconectado";
+    elements.notice.hidden = connected;
+    if (!connected) {
+      elements.notice.textContent = message;
+    }
   }
 
-  const remaining = players.filter((entry) => entry.active);
-  if (remaining.length <= 1) {
-    const winner = remaining[0];
-    elements.prompt.textContent = winner ? `${winner.name} venceu!` : "A partida terminou sem vencedor.";
-    elements.instruction.textContent = "Quem sobrou por último vence a partida.";
-    setStage("finished");
-    return;
+  function renderResult() {
+    const result = state.result;
+    elements.result.hidden = !result && state.phase !== "over";
+
+    if (state.phase === "over") {
+      elements.result.dataset.kind = "info";
+      elements.result.textContent = "Um novo jogo começa em instantes.";
+      return;
+    }
+    if (!result) return;
+
+    if (result.kind === "acerto") {
+      elements.result.dataset.kind = "success";
+      elements.result.textContent = "Acertou! +1 ponto";
+    } else if (result.reason === "bandeira") {
+      elements.result.dataset.kind = "error";
+      const answered = state.answer ? ` — você levantou a ${flagLabel(state.answer)}` : "";
+      elements.result.textContent = `Bandeira errada${answered}. -1 vida`;
+    } else {
+      elements.result.dataset.kind = "error";
+      elements.result.textContent = "Tempo esgotado. -1 vida";
+    }
   }
 
-  currentPlayerIndex = players.findIndex(
-    (entry, index) => index > currentPlayerIndex && entry.active,
-  );
-  if (currentPlayerIndex === -1) {
-    elements.prompt.textContent = "Todos responderam!";
-    elements.instruction.textContent = "A próxima rodada começa com os jogadores que continuam na partida.";
-    setStage("next");
-    return;
+  function render() {
+    const flag = FLAGS[state.flag];
+    const activeSide = state.phase === "command" && flag ? flag.side : null;
+    elements.flagLeft.dataset.active = String(activeSide === "esquerda");
+    elements.flagRight.dataset.active = String(activeSide === "direita");
+    elements.timer.hidden = state.phase !== "command";
+
+    const texts = {
+      waiting: ["Aguardando o mestre", "Aguardando o início do jogo"],
+      ready: ["Jogo iniciado", "Prepare-se…"],
+      command: ["Rodada " + state.round, flag ? `Levante a bandeira da ${flag.label.toUpperCase()}` : "Levante a bandeira"],
+      result: ["Rodada " + state.round, flag ? `Era a bandeira da ${flag.label}` : ""],
+      over: ["Fim de jogo", `${state.finalPoints} ${state.finalPoints === 1 ? "ponto" : "pontos"}`],
+    };
+    const [status, headline] = texts[state.phase];
+    elements.status.textContent = status;
+    elements.headline.textContent = headline;
+    elements.headline.dataset.phase = state.phase;
+
+    const lives = Math.max(0, state.lives);
+    elements.points.textContent = state.points;
+    elements.lives.textContent = "♥".repeat(lives) + "♡".repeat(Math.max(0, RULES.maxLives - lives));
+    elements.lives.setAttribute("aria-label", `${lives} ${lives === 1 ? "vida" : "vidas"}`);
+    elements.round.textContent = state.round;
+
+    renderResult();
   }
 
-  elements.instruction.textContent = `Passe o dispositivo para ${players[currentPlayerIndex].name}.`;
-  renderPlayers();
+  // Atualiza a barra do cronômetro enquanto a rodada está aberta.
+  function tickTimer() {
+    if (state.phase === "command" && state.roundStartedAt !== null) {
+      const remaining = Math.max(0, state.windowMs - (Date.now() - state.roundStartedAt));
+      elements.timerBar.style.width = `${(remaining / state.windowMs) * 100}%`;
+      elements.timerLabel.textContent = `${(remaining / 1000).toFixed(1).replace(".", ",")} s`;
+    }
+    window.requestAnimationFrame(tickTimer);
+  }
+
+  async function poll() {
+    if (pollInProgress) return;
+    pollInProgress = true;
+    try {
+      const [status, result] = await Promise.all([
+        request("/status"),
+        request(`/events?after=${lastEventId}`),
+      ]);
+      showConnection(
+        status.connected,
+        "A placa mestre não está conectada. Abra o monitor serial, selecione a porta e clique em Conectar.",
+      );
+
+      for (const event of result.events) {
+        // Na primeira carga, reconstrói o jogo pelo horário registrado no backend;
+        // depois, usa o momento em que o evento chegou à página.
+        const receivedAt = firstLoad ? Date.parse(event.timestamp) : Date.now();
+        state = applyEvent(state, event, receivedAt);
+        lastEventId = Math.max(lastEventId, event.id);
+      }
+      firstLoad = false;
+      render();
+    } catch (error) {
+      showConnection(false, `Backend indisponível: ${error.message}`);
+    } finally {
+      pollInProgress = false;
+    }
+  }
+
+  render();
+  poll();
+  window.setInterval(poll, POLL_INTERVAL_MS);
+  window.requestAnimationFrame(tickTimer);
 }
-
-elements.playerCount.addEventListener("change", renderNameFields);
-elements.startGame.addEventListener("click", startGame);
-elements.masterControls.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-flag]");
-  if (button && stage === "command") announceCommand(button.dataset.flag);
-});
-elements.responseControls.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-response]");
-  if (button) recordResponse(button.dataset.response);
-});
-elements.nextRound.addEventListener("click", beginRound);
-elements.newGame.addEventListener("click", () => {
-  players = [];
-  round = 0;
-  command = null;
-  elements.panel.hidden = true;
-  elements.setup.hidden = false;
-  elements.setupMessage.textContent = "";
-  elements.setupMessage.dataset.kind = "";
-});
-
-renderNameFields();

@@ -365,203 +365,144 @@ select:focus-visible {
   font-size: 0.8rem;
 }
 
-.game-card {
-  padding: 24px;
+/* Página do jogo: aviso de conexão, comando atual, bandeiras e cronômetro. */
+.game-notice {
+  margin: 0 0 18px;
+  padding: 12px 15px;
+  border: 1px solid #b43f3f40;
+  border-radius: 10px;
+  background: #b43f3f0d;
+  color: var(--red);
+  font-size: 0.92rem;
+  font-weight: 600;
 }
 
-.game-setup {
-  display: grid;
-  gap: 20px;
-}
-
-.player-count-field,
-.player-name-field {
-  display: grid;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 0.86rem;
-  font-weight: 650;
-}
-
-.player-count-field {
-  max-width: 220px;
-}
-
-.player-name-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.player-name-field input {
-  width: 100%;
-  min-height: 42px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: #14212b;
-  font: inherit;
-}
-
-.player-name-field input:focus-visible {
-  outline: 3px solid #176b8740;
-  outline-offset: 2px;
-}
-
-.game-panel[hidden],
-.game-setup[hidden],
-.master-controls[hidden],
-.response-controls[hidden] {
-  display: none;
-}
-
-.game-panel {
+.game-stage {
   display: grid;
   gap: 18px;
+  padding: 28px;
+  text-align: center;
 }
 
-.game-topline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.round-label {
+.game-status {
   margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 650;
+  color: var(--blue);
+  font-size: 0.82rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-.game-prompt {
+.game-headline {
   margin: 0;
-  font-size: clamp(1.35rem, 3vw, 1.8rem);
-  letter-spacing: -0.035em;
+  font-size: clamp(1.6rem, 5vw, 2.6rem);
+  line-height: 1.15;
 }
 
-.game-instruction {
-  margin: -10px 0 0;
+.game-headline[data-phase="waiting"],
+.game-headline[data-phase="ready"] {
   color: var(--muted);
-  line-height: 1.55;
 }
 
-.master-controls,
-.response-controls {
+.flag-panels {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
 }
 
-.flag-button {
-  min-height: 106px;
+/* Cada painel é uma bandeira; o painel pedido pelo mestre fica destacado. */
+.flag-panel {
   display: grid;
   justify-items: center;
-  align-content: center;
-  gap: 9px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: #fff;
-  color: #14212b;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 720;
-  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+  gap: 6px;
+  padding: 26px 12px;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: #f7f9fa;
+  color: var(--muted);
 }
 
-.flag-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 7px 18px #24394912;
+.flag-panel strong {
+  font-size: 1.4rem;
 }
 
-.flag-button:focus-visible {
-  outline: 3px solid #176b8740;
-  outline-offset: 2px;
-}
-
-.flag-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.flag-symbol {
-  display: flex;
-  gap: 5px;
-  font-size: 1.65rem;
+.flag-arrow {
+  font-size: 2.6rem;
   line-height: 1;
 }
 
-.flag-button[data-flag="red"] {
-  border-color: #efcaca;
+.flag-board {
+  font-size: 0.8rem;
 }
 
-.flag-button[data-flag="white"] {
-  border-color: #dce4e9;
+.flag-panel[data-active="true"] {
+  border-color: var(--blue-dark);
+  background: var(--blue);
+  color: #fff;
+  transform: scale(1.03);
 }
 
-.flag-button[data-flag="both"] {
-  border-color: #d8d1ec;
-}
-
-.master-controls .flag-button {
-  min-height: 90px;
-}
-
-.active-players,
-.eliminated-players {
-  display: grid;
-  gap: 9px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.player-row {
+.round-timer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid #e8edf0;
-  border-radius: 9px;
-  background: #fbfcfd;
 }
 
-.player-row[data-current="true"] {
-  border-color: #8db7c6;
-  background: #f2f9fb;
+.round-timer[hidden] {
+  display: none;
 }
 
-.player-status {
-  color: var(--muted);
-  font-size: 0.84rem;
+.round-timer-track {
+  flex: 1;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
 }
 
-.eliminated-players {
-  color: var(--muted);
-  font-size: 0.88rem;
+.round-timer-bar {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blue);
 }
 
-.game-message {
-  min-height: 1.35em;
+.round-timer-label {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+
+.game-result {
   margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
+  padding: 12px;
+  border-radius: 10px;
+  font-weight: 700;
 }
 
-.game-message[data-kind="error"] {
-  color: var(--red);
-}
-
-.game-message[data-kind="success"] {
+.game-result[data-kind="success"] {
+  background: #16845b14;
   color: var(--green);
 }
 
-.game-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+.game-result[data-kind="error"] {
+  background: #b43f3f12;
+  color: var(--red);
+}
+
+.game-result[data-kind="info"] {
+  background: #176b8712;
+  color: var(--blue);
+}
+
+.game-metrics {
+  margin-top: 18px;
+}
+
+.lives-value {
+  color: var(--red);
+  letter-spacing: 0.1em;
 }
 
 /* Ajustes de layout para tablets e janelas estreitas. */
@@ -576,10 +517,6 @@ select:focus-visible {
     align-items: stretch;
     flex-direction: column;
     gap: 15px;
-  }
-
-  .player-name-list {
-    grid-template-columns: 1fr;
   }
 
   .button-group {
@@ -605,31 +542,22 @@ select:focus-visible {
     gap: 10px;
   }
 
+  .game-metrics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
   .metric-card {
     min-height: 86px;
   }
 
   .connection-card,
   .activity-card,
-  .game-card {
+  .game-stage {
     padding: 17px;
   }
 
-  .master-controls,
-  .response-controls {
-    grid-template-columns: 1fr;
-  }
-
-  .flag-button,
-  .master-controls .flag-button {
-    min-height: 72px;
-    display: flex;
-    justify-content: center;
-  }
-
-  .game-topline {
-    align-items: flex-start;
-    flex-direction: column;
+  .flag-panel {
+    padding: 18px 8px;
   }
 
   .event-entry {
