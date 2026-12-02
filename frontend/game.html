@@ -31,17 +31,25 @@
       <section class="card game-stage" aria-labelledby="gameHeadline">
         <p id="gameStatus" class="game-status">Aguardando o mestre</p>
         <h2 id="gameHeadline" class="game-headline" aria-live="assertive">Aguardando o início do jogo</h2>
+        <p id="gameHint" class="game-hint"></p>
 
+        <!-- Bandeira vermelha à esquerda e branca à direita, sempre nas suas cores. -->
         <div class="flag-panels">
-          <div id="flagLeft" class="flag-panel" data-side="esquerda" data-active="false">
-            <span class="flag-arrow" aria-hidden="true">←</span>
-            <strong>Esquerda</strong>
-            <span class="flag-board">placa 37</span>
+          <div id="flagLeft" class="flag-panel" data-side="esquerda" data-state="idle">
+            <svg class="flag-icon" viewBox="0 0 64 80" aria-hidden="true">
+              <rect class="flag-pole" x="10" y="4" width="5" height="74" rx="2"></rect>
+              <path class="flag-cloth" d="M15 8 H58 V38 H15 Z"></path>
+            </svg>
+            <strong>Vermelha</strong>
+            <span class="flag-side">← Esquerda</span>
           </div>
-          <div id="flagRight" class="flag-panel" data-side="direita" data-active="false">
-            <span class="flag-arrow" aria-hidden="true">→</span>
-            <strong>Direita</strong>
-            <span class="flag-board">placa 48</span>
+          <div id="flagRight" class="flag-panel" data-side="direita" data-state="idle">
+            <svg class="flag-icon" viewBox="0 0 64 80" aria-hidden="true">
+              <rect class="flag-pole" x="10" y="4" width="5" height="74" rx="2"></rect>
+              <path class="flag-cloth" d="M15 8 H58 V38 H15 Z"></path>
+            </svg>
+            <strong>Branca</strong>
+            <span class="flag-side">Direita →</span>
           </div>
         </div>
 

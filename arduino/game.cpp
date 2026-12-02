@@ -1,6 +1,6 @@
 #include "game.h"
 
-// Sorteia a bandeira da rodada: 1 (direita, placa 48) ou 2 (esquerda, placa 37)
+// Sorteia a bandeira da rodada: 1 (branca, à direita, placa 48) ou 2 (vermelha, à esquerda, placa 37)
 byte sortear_bandeira(){
     return random(1, 3);
 }

@@ -13,6 +13,8 @@
   --blue-dark: #10556d;
   --green: #16845b;
   --red: #b43f3f;
+  --flag-red: #c62828;
+  --flag-urgent: #d9480f;
 }
 
 /* Usa o tamanho total dos elementos ao calcular dimensões e espaçamentos. */
@@ -380,14 +382,14 @@ select:focus-visible {
 .game-stage {
   display: grid;
   gap: 18px;
-  padding: 28px;
+  padding: 36px 40px;
   text-align: center;
 }
 
 .game-status {
   margin: 0;
   color: var(--blue);
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 750;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -395,8 +397,8 @@ select:focus-visible {
 
 .game-headline {
   margin: 0;
-  font-size: clamp(1.6rem, 5vw, 2.6rem);
-  line-height: 1.15;
+  font-size: clamp(2rem, 6vw, 3.6rem);
+  line-height: 1.1;
 }
 
 .game-headline[data-phase="waiting"],
@@ -404,42 +406,87 @@ select:focus-visible {
   color: var(--muted);
 }
 
+/* O comando aparece na cor da bandeira pedida (a branca usa texto escuro). */
+.game-headline[data-flag="esquerda"] {
+  color: var(--flag-red);
+}
+
+.game-hint {
+  margin: -8px 0 0;
+  color: var(--muted);
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+.game-hint[hidden] {
+  display: none;
+}
+
 .flag-panels {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: 24px;
+  margin-top: 8px;
 }
 
-/* Cada painel é uma bandeira; o painel pedido pelo mestre fica destacado. */
+/* Cada painel é uma bandeira, sempre na sua cor: vermelha à esquerda e branca à direita. */
 .flag-panel {
   display: grid;
   justify-items: center;
   gap: 6px;
-  padding: 26px 12px;
-  border: 2px solid var(--border);
-  border-radius: 14px;
-  background: #f7f9fa;
-  color: var(--muted);
+  padding: 24px;
+  border: 2px solid var(--flag-border);
+  border-radius: 16px;
+  background: var(--flag-background);
+  color: var(--flag-text);
+}
+
+.flag-panel[data-side="esquerda"] {
+  --flag-cloth: var(--flag-red);
+  --flag-border: #e3a5a5;
+  --flag-background: #fdf0f0;
+  --flag-text: #8e2424;
+}
+
+.flag-panel[data-side="direita"] {
+  --flag-cloth: #fff;
+  --flag-border: #b9c4cc;
+  --flag-background: #fff;
+  --flag-text: #14212b;
+}
+
+/* Bandeira pedida: anel azul em volta; a outra fica apagada. */
+.flag-panel[data-state="active"] {
+  box-shadow: 0 0 0 5px var(--blue);
+}
+
+.flag-panel[data-state="dimmed"] {
+  opacity: 0.35;
+}
+
+.flag-icon {
+  width: auto;
+  height: clamp(70px, 13vh, 150px);
+}
+
+.flag-pole {
+  fill: #6b5a4a;
+}
+
+.flag-cloth {
+  fill: var(--flag-cloth);
+  stroke: #14212b;
+  stroke-width: 2;
+  stroke-linejoin: round;
 }
 
 .flag-panel strong {
-  font-size: 1.4rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
 }
 
-.flag-arrow {
-  font-size: 2.6rem;
-  line-height: 1;
-}
-
-.flag-board {
-  font-size: 0.8rem;
-}
-
-.flag-panel[data-active="true"] {
-  border-color: var(--blue-dark);
-  background: var(--blue);
-  color: #fff;
-  transform: scale(1.03);
+.flag-side {
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .round-timer {
@@ -465,6 +512,14 @@ select:focus-visible {
   height: 100%;
   border-radius: inherit;
   background: var(--blue);
+}
+
+.round-timer[data-urgent="true"] .round-timer-bar {
+  background: var(--flag-urgent);
+}
+
+.round-timer[data-urgent="true"] .round-timer-label {
+  color: var(--flag-urgent);
 }
 
 .round-timer-label {
@@ -498,6 +553,12 @@ select:focus-visible {
 
 .game-metrics {
   margin-top: 18px;
+}
+
+.game-metrics .metric-card {
+  min-height: 0;
+  gap: 4px;
+  padding: 14px 20px;
 }
 
 .lives-value {
@@ -553,11 +614,15 @@ select:focus-visible {
   .connection-card,
   .activity-card,
   .game-stage {
-    padding: 17px;
+    padding: 24px 18px;
+  }
+
+  .flag-panels {
+    gap: 14px;
   }
 
   .flag-panel {
-    padding: 18px 8px;
+    padding: 22px 14px;
   }
 
   .event-entry {

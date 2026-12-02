@@ -6,7 +6,7 @@ O projeto implementa o jogo **Levante a Bandeira** com três Arduinos que se
 comunicam por rádio nRF24L01:
 
 - **Placas de bandeira** (`MYIP` 48 e 37): cada placa representa uma bandeira
-  e tem um sensor ultrassônico HC-SR04 voltado para cima. O jogador
+  (37 é a vermelha, à esquerda; 48 é a branca, à direita) e tem um sensor ultrassônico HC-SR04 voltado para cima. O jogador
   "levanta" a bandeira colocando a mão sobre o sensor; a placa percebe a
   aproximação e avisa o mestre pelo rádio.
 - **Placa mestre** (`MYIP` 23): sorteia qual bandeira deve ser levantada,
@@ -61,8 +61,8 @@ derivados dela:
 
 | `MYIP` | `MYID` | Papel |
 | --- | --- | --- |
-| 48 | 1 | Bandeira da direita |
-| 37 | 2 | Bandeira da esquerda |
+| 48 | 1 | Bandeira branca, à direita |
+| 37 | 2 | Bandeira vermelha, à esquerda |
 | 23 | 0 (`ID_MESTRE`) | Mestre |
 
 ### Gravação
@@ -163,7 +163,7 @@ A placa mestre imprime os eventos do jogo em linhas que começam com `JOGO`:
 | Linha | Significado |
 | --- | --- |
 | `JOGO INICIO` | Começou um novo jogo (3 vidas, 0 pontos). |
-| `JOGO CMD 1` | Bandeira sorteada para a rodada: 1 = direita (placa 48), 2 = esquerda (placa 37). |
+| `JOGO CMD 1` | Bandeira sorteada para a rodada: 1 = branca, à direita (placa 48); 2 = vermelha, à esquerda (placa 37). |
 | `JOGO ACERTO pontos=3 tempo=3800` | Resposta correta; pontuação atual e janela da próxima rodada em ms. |
 | `JOGO ERRO motivo=tempo vidas=2` | Resposta errada (`motivo=bandeira`) ou tempo esgotado (`motivo=tempo`); vidas restantes. |
 | `JOGO FIM pontos=7` | Acabaram as vidas; pontuação final. |
@@ -285,9 +285,12 @@ A página **Jogar Levante a bandeira** (`game.html`) acompanha a partida
 conduzida pela placa mestre. A conexão com a placa é feita na página do monitor
 serial; a página do jogo consulta o backend a cada 250 ms e mostra:
 
-- qual bandeira levantar, com os painéis **Esquerda** (placa 37) e **Direita**
-  (placa 48) e o painel pedido em destaque (`JOGO CMD 2` e `JOGO CMD 1`);
-- o tempo restante da rodada, calculado com a mesma regra do firmware;
+- qual bandeira levantar, pela cor e pelo lado: "Levante a VERMELHA"
+  (← esquerda, `JOGO CMD 2`) ou "Levante a BRANCA" (direita →, `JOGO CMD 1`);
+- os painéis das duas bandeiras, sempre nas suas cores: o painel pedido fica
+  com um contorno azul e o outro fica apagado;
+- o tempo restante da rodada, calculado com a mesma regra do firmware; a barra
+  muda de cor no último segundo;
 - o resultado da rodada: acerto, bandeira errada (indicando qual foi
   levantada) ou tempo esgotado;
 - pontos, vidas e número da rodada, e a pontuação final ao fim do jogo.

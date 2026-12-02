@@ -4,11 +4,15 @@ const API_BASE = "http://127.0.0.1:8000/api";
 // reagir rápido aos eventos da placa mestre.
 const POLL_INTERVAL_MS = 250;
 
-// Bandeiras do jogo, na numeração usada pela placa mestre (JOGO CMD n).
+// Bandeiras do jogo, na numeração usada pela placa mestre (JOGO CMD n):
+// a vermelha fica à esquerda e a branca à direita.
 const FLAGS = {
-  1: { side: "direita", label: "Direita", arrow: "→", board: 48 },
-  2: { side: "esquerda", label: "Esquerda", arrow: "←", board: 37 },
+  1: { side: "direita", label: "Branca", hint: "Direita →" },
+  2: { side: "esquerda", label: "Vermelha", hint: "← Esquerda" },
 };
+
+// Último segundo da rodada: a barra do cronômetro muda de cor.
+const URGENT_MS = 1000;
 
 // Mesmas regras de game.h: janela de resposta e número de vidas.
 const RULES = {
@@ -103,6 +107,7 @@ if (typeof document !== "undefined") {
     notice: document.querySelector("#connectionNotice"),
     status: document.querySelector("#gameStatus"),
     headline: document.querySelector("#gameHeadline"),
+    hint: document.querySelector("#gameHint"),
     flagLeft: document.querySelector("#flagLeft"),
     flagRight: document.querySelector("#flagRight"),
     timer: document.querySelector("#timer"),
@@ -167,22 +172,31 @@ if (typeof document !== "undefined") {
 
   function render() {
     const flag = FLAGS[state.flag];
-    const activeSide = state.phase === "command" && flag ? flag.side : null;
-    elements.flagLeft.dataset.active = String(activeSide === "esquerda");
-    elements.flagRight.dataset.active = String(activeSide === "direita");
+    // Durante o comando, a bandeira pedida fica em destaque e a outra apagada.
+    for (const panel of [elements.flagLeft, elements.flagRight]) {
+      if (state.phase !== "command" || !flag) {
+        panel.dataset.state = "idle";
+      } else {
+        panel.dataset.state = panel.dataset.side === flag.side ? "active" : "dimmed";
+      }
+    }
     elements.timer.hidden = state.phase !== "command";
 
+    const flagHint = flag ? flag.hint : "";
     const texts = {
-      waiting: ["Aguardando o mestre", "Aguardando o início do jogo"],
-      ready: ["Jogo iniciado", "Prepare-se…"],
-      command: ["Rodada " + state.round, flag ? `Levante a bandeira da ${flag.label.toUpperCase()}` : "Levante a bandeira"],
-      result: ["Rodada " + state.round, flag ? `Era a bandeira da ${flag.label}` : ""],
-      over: ["Fim de jogo", `${state.finalPoints} ${state.finalPoints === 1 ? "ponto" : "pontos"}`],
+      waiting: ["Aguardando o mestre", "Aguardando o início do jogo", ""],
+      ready: ["Jogo iniciado", "Prepare-se…", ""],
+      command: ["Rodada " + state.round, flag ? `Levante a ${flag.label.toUpperCase()}` : "Levante a bandeira", flagHint],
+      result: ["Rodada " + state.round, flag ? `Era a ${flag.label}` : "", flagHint],
+      over: ["Fim de jogo", `${state.finalPoints} ${state.finalPoints === 1 ? "ponto" : "pontos"}`, ""],
     };
-    const [status, headline] = texts[state.phase];
+    const [status, headline, hint] = texts[state.phase];
     elements.status.textContent = status;
     elements.headline.textContent = headline;
     elements.headline.dataset.phase = state.phase;
+    elements.headline.dataset.flag = flag && state.phase === "command" ? flag.side : "";
+    elements.hint.textContent = hint;
+    elements.hint.hidden = !hint;
 
     const lives = Math.max(0, state.lives);
     elements.points.textContent = state.points;
@@ -199,6 +213,7 @@ if (typeof document !== "undefined") {
       const remaining = Math.max(0, state.windowMs - (Date.now() - state.roundStartedAt));
       elements.timerBar.style.width = `${(remaining / state.windowMs) * 100}%`;
       elements.timerLabel.textContent = `${(remaining / 1000).toFixed(1).replace(".", ",")} s`;
+      elements.timer.dataset.urgent = String(remaining <= URGENT_MS);
     }
     window.requestAnimationFrame(tickTimer);
   }

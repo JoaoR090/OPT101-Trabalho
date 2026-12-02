@@ -38,8 +38,8 @@ Todas as placas usam o **mesmo sketch**. Antes de gravar, ajuste apenas
 
 | Placa (`MYIP`) | Papel | `MYID` |
 | --- | --- | --- |
-| 48 | Bandeira da direita | 1 |
-| 37 | Bandeira da esquerda | 2 |
+| 48 | Bandeira branca, à direita | 1 |
+| 37 | Bandeira vermelha, à esquerda | 2 |
 | 23 | Mestre do jogo (LED no D2) | 0 |
 
 A pinagem, as regras do jogo e o formato dos pacotes estão em
