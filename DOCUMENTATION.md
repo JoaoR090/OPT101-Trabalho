@@ -91,8 +91,8 @@ oscila quando a mão fica perto do limite:
 
 | Estado atual | Condição | Novo estado |
 | --- | --- | --- |
-| Abaixada | 2 cm < distância < 15 cm (`LIMIAR_LEVANTA_CM`) | Levantada |
-| Levantada | distância > 20 cm (`LIMIAR_ABAIXA_CM`) ou sem eco | Abaixada |
+| Abaixada | 2 cm < distância < 40 cm (`LIMIAR_LEVANTA_CM`) | Levantada |
+| Levantada | distância > 45 cm (`LIMIAR_ABAIXA_CM`) ou sem eco | Abaixada |
 
 A placa envia **um pacote por levantada**, na transição de abaixada para
 levantada. Para levantar de novo, o jogador tira a mão e a coloca outra vez.
@@ -281,13 +281,19 @@ lista de portas, selecione a porta do Arduino e pressione **Conectar**.
 
 ### Página do jogo
 
-A página **Jogar Levante a bandeira** é uma versão inicial da interface do jogo,
-usada para testar o fluxo de partida no navegador. Nela, escolhe-se uma partida
-com 2 ou 4 jogadores e informam-se os nomes. O mestre seleciona uma bandeira
-vermelha, uma branca ou ambas, e cada jogador ativo reproduz o comando, um de
-cada vez, no mesmo dispositivo. Quem escolher uma combinação diferente é
-desclassificado, e vence quem permanecer por último. **Nova partida** retorna à
-configuração sem afetar o monitor serial ou o backend.
+A página **Jogar Levante a bandeira** (`game.html`) acompanha a partida
+conduzida pela placa mestre. A conexão com a placa é feita na página do monitor
+serial; a página do jogo consulta o backend a cada 250 ms e mostra:
+
+- qual bandeira levantar, com os painéis **Esquerda** (placa 37) e **Direita**
+  (placa 48) e o painel pedido em destaque (`JOGO CMD 2` e `JOGO CMD 1`);
+- o tempo restante da rodada, calculado com a mesma regra do firmware;
+- o resultado da rodada: acerto, bandeira errada (indicando qual foi
+  levantada) ou tempo esgotado;
+- pontos, vidas e número da rodada, e a pontuação final ao fim do jogo.
+
+Se o backend não estiver conectado à placa mestre, a página exibe um aviso com
+o caminho para conectar.
 
 ### Uso da tela
 

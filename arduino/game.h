@@ -9,8 +9,8 @@ const byte MAX_VIDA = 3;// Número máximo de vida
 // Placa de bandeira: a mão sobre o sensor "levanta" a bandeira.
 // A histerese entre os dois limiares evita que a bandeira oscile na borda.
 #define DISTANCIA_MINIMA_CM 2   // abaixo disso a leitura do HC-SR04 não é confiável
-#define LIMIAR_LEVANTA_CM 15    // mão a menos de 15 cm: bandeira levantada
-#define LIMIAR_ABAIXA_CM 20     // mão a mais de 20 cm (ou sem eco): bandeira abaixada
+#define LIMIAR_LEVANTA_CM 40    // mão a menos de 40 cm: bandeira levantada
+#define LIMIAR_ABAIXA_CM 45     // mão a mais de 45 cm (ou sem eco): bandeira abaixada
 #define INTERVALO_LEITURA_MS 60 // intervalo mínimo recomendado entre medições do HC-SR04
 
 // Placa mestre
