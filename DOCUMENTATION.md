@@ -236,6 +236,12 @@ virtual local.
 
 Execute os comandos a partir da pasta raiz do projeto.
 
+No Linux e no macOS, `./iniciar.sh` faz os dois passos abaixo de uma vez: cria
+o ambiente virtual e instala as dependências na primeira execução, inicia o
+backend na porta 8000 e o frontend na porta 5500 e encerra os dois com
+**Ctrl+C**. Se um dos servidores não conseguir iniciar (por exemplo, porta já
+em uso), o script encerra o outro.
+
 #### 1. Preparar e iniciar o backend
 
 Crie o ambiente virtual e instale as dependências:

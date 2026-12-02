@@ -51,6 +51,7 @@ A pinagem, as regras do jogo e o formato dos pacotes estão em
 .
 ├── README.md
 ├── DOCUMENTATION.md
+├── iniciar.sh                 # inicia backend e frontend juntos
 ├── arduino/
 │   ├── arduino.ino            # setup/loop, MYIP/MYID e laço do jogo
 │   ├── radio.h / radio.cpp    # nRF24L01 e protocolo RTS/CTS/DATA/ACK
@@ -77,6 +78,20 @@ Na IDE do Arduino, instale a biblioteca **RF24** e selecione:
 
 Abra `arduino/arduino.ino`, ajuste `MYIP` para a placa que será gravada e
 faça o upload. O Monitor Serial deve usar **115200 baud**.
+
+### Backend e frontend com um comando
+
+No Linux e no macOS, na raiz do projeto, execute:
+
+```bash
+./iniciar.sh
+```
+
+O script cria o ambiente virtual `backend/.venv` e instala as dependências na
+primeira execução, inicia o backend (`http://127.0.0.1:8000`) e o frontend
+(`http://127.0.0.1:5500`) e mostra os endereços do monitor serial e da página do
+jogo. **Ctrl+C** encerra os dois. As seções abaixo descrevem os mesmos passos
+feitos manualmente.
 
 ### Backend
 
