@@ -17,8 +17,8 @@ const byte MAX_VIDA = 3;// Número máximo de vida
 #define PINO_LED 2              // LED externo (o D13 embutido é o SCK do rádio)
 #define CONTROLE_DATA 2         // valor do byte de controle de um pacote DATA (radio.cpp)
 #define TEMPO_INICIAL_MS 5000   // janela de resposta da primeira rodada
-#define REDUCAO_ACERTO_MS 400   // a janela diminui a cada acerto
-#define TEMPO_MINIMO_MS 1500    // margem para o handshake RTS/CTS/DATA/ACK
+#define REDUCAO_ACERTO_MS 300   // a janela diminui a cada acerto
+#define TEMPO_MINIMO_MS 1400    // margem para o handshake RTS/CTS/DATA/ACK
 #define LED_ACERTO_MS 500       // tempo que o LED fica aceso após um acerto
 #define PAUSA_FIM_MS 3000       // pausa entre o fim de um jogo e o próximo
 
